@@ -43,7 +43,6 @@ public class MainActivity extends Activity {
             if (!Settings.canDrawOverlays(this) || !shizukuOk()) { refresh(); return; }
             startForegroundService(new Intent(this, OverlayService.class));
         }));
-        root.addView(button("Gamepad Editor", v -> startActivity(new Intent(this, GamepadEditorActivity.class))));
         root.addView(button("Parar overlay", v ->
                 stopService(new Intent(this, OverlayService.class))));
         setContentView(root);
