@@ -141,6 +141,8 @@ public class OverlayService extends Service {
             WindowManager.LayoutParams lp = params(Gravity.TOP | Gravity.START);
             int width = dp(BTN * units + (units - 1) * 8);
             int height = dp(BTN + 8);
+            lp.width = width;
+            lp.height = height;
             lp.x = Math.max(0, Math.min(screenW - width, (int)(item.optDouble("x", .1) * Math.max(1, screenW - width))));
             lp.y = Math.max(0, Math.min(screenH - height, (int)(item.optDouble("y", .75) * Math.max(1, screenH - height))));
             wm.addView(control, lp);
