@@ -35,6 +35,8 @@ public class OverlayService extends Service {
 
     private WindowManager wm;
     private View leftView, rightView;
+    private TextView toggleView;
+    private boolean controlsVisible = true;
     private IKeyService keys;
     private final ExecutorService exec = Executors.newSingleThreadExecutor();
 
@@ -58,8 +60,16 @@ public class OverlayService extends Service {
             wm = (WindowManager) getSystemService(WINDOW_SERVICE);
             leftView = buildDpad();
             rightView = buildRight();
+            toggleView = buildToggle();
+
             wm.addView(leftView, params(Gravity.BOTTOM | Gravity.START));
             wm.addView(rightView, params(Gravity.BOTTOM | Gravity.END));
+
+            WindowManager.LayoutParams toggleParams = params(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+            toggleParams.x = 0;
+            toggleParams.y = dp(24);
+            wm.addView(toggleView, toggleParams);
+
             try {
                 Shizuku.bindUserService(
                         new Shizuku.UserServiceArgs(new ComponentName(getPackageName(), KeyService.class.getName()))
@@ -74,6 +84,7 @@ public class OverlayService extends Service {
     public void onDestroy() {
         try { if (leftView != null) wm.removeView(leftView); } catch (Throwable ignored) {}
         try { if (rightView != null) wm.removeView(rightView); } catch (Throwable ignored) {}
+        try { if (toggleView != null) wm.removeView(toggleView); } catch (Throwable ignored) {}
         try { Shizuku.unbindUserService(
                 new Shizuku.UserServiceArgs(new ComponentName(getPackageName(), KeyService.class.getName()))
                         .daemon(false).processNameSuffix("keys").version(1), conn, true); } catch (Throwable ignored) {}
@@ -146,6 +157,26 @@ public class OverlayService extends Service {
         return col;
     }
 
+    private TextView buildToggle() {
+        TextView toggle = new TextView(this);
+        toggle.setText("Hide");
+        toggle.setTextColor(Color.WHITE);
+        toggle.setTextSize(14);
+        toggle.setTypeface(Typeface.DEFAULT_BOLD);
+        toggle.setGravity(Gravity.CENTER);
+        toggle.setPadding(dp(18), dp(10), dp(18), dp(10));
+        toggle.setBackground(shape(0xDD30303A));
+        toggle.setElevation(dp(8));
+        toggle.setOnClickListener(v -> {
+            controlsVisible = !controlsVisible;
+            int visibility = controlsVisible ? View.VISIBLE : View.GONE;
+            leftView.setVisibility(visibility);
+            rightView.setVisibility(visibility);
+            toggle.setText(controlsVisible ? "Hide" : "Show");
+        });
+        return toggle;
+    }
+
     private LinearLayout vertical() {
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
@@ -175,7 +206,6 @@ public class OverlayService extends Service {
         t.setTypeface(Typeface.DEFAULT_BOLD);
         t.setGravity(Gravity.CENTER);
         int m = dp(4);
-        // largura = N botões + as margens que ficariam entre eles
         int w = dp(BTN) * widthUnits + (widthUnits - 1) * 2 * m;
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(w, dp(BTN));
         lp.setMargins(m, m, m, m);
