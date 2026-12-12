@@ -27,10 +27,10 @@ public final class ProfileStore {
         JSONArray b=new JSONArray();
         try{
             p.put("name","Padrão");
-            add(b,"▲",19,KeyCode.UP,.105,.72);
-            add(b,"◀",21,KeyCode.LEFT,.035,.80);
-            add(b,"▼",20,KeyCode.DOWN,.105,.80);
-            add(b,"▶",22,KeyCode.RIGHT,.175,.80);
+            add(b,"▲",KeyCode.UP,1,.105,.72);
+            add(b,"◀",KeyCode.LEFT,1,.035,.80);
+            add(b,"▼",KeyCode.DOWN,1,.105,.80);
+            add(b,"▶",KeyCode.RIGHT,1,.175,.80);
             add(b,"Esc",111,1,.64,.72);
             add(b,"F1",131,1,.72,.72);
             add(b,"F3",133,1,.80,.72);
