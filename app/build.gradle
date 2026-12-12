@@ -5,7 +5,7 @@ def releaseKeystorePassword = System.getenv('KEYSTORE_PASSWORD')
 def hasReleaseSigning = releaseKeystorePath && releaseKeystorePassword
 
 android {
-    namespace 'com.example.gamepadoverlay'
+    namespace 'app.gamedab.io'
     compileSdk 34
     defaultConfig {
         applicationId 'app.gamedab.io'
