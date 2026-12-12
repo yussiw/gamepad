@@ -1,10 +1,10 @@
 plugins { id 'com.android.application' }
 
 android {
-    namespace 'com.example.gamepadoverlay'
+    namespace 'app.gamedab.io'
     compileSdk 34
     defaultConfig {
-        applicationId 'com.example.gamepadoverlay'
+        applicationId 'app.gamedab.io'
         minSdk 24
         targetSdk 34
         versionCode Math.max(2, (System.getenv('GITHUB_RUN_NUMBER') ?: '2').toInteger())
