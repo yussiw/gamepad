@@ -1,5 +1,6 @@
 package com.example.gamepadoverlay;
 
+import android.animation.ValueAnimator;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -13,7 +14,6 @@ import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.StateListDrawable;
 import android.os.Build;
 import android.os.IBinder;
 import android.view.Gravity;
@@ -31,7 +31,9 @@ import rikka.shizuku.Shizuku;
 
 public class OverlayService extends Service {
     private static final String ACTION_STOP = "stop";
-    private static final int BTN = 64; // dp
+    private static final int BTN = 56; // dp
+    private static final int BUTTON_IDLE = 0x884A4A55;
+    private static final int BUTTON_PRESSED = 0xCC5B8DEF;
 
     private WindowManager wm;
     private View leftView, rightView;
@@ -65,9 +67,9 @@ public class OverlayService extends Service {
             wm.addView(leftView, params(Gravity.BOTTOM | Gravity.START));
             wm.addView(rightView, params(Gravity.BOTTOM | Gravity.END));
 
-            WindowManager.LayoutParams toggleParams = params(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-            toggleParams.x = 0;
-            toggleParams.y = dp(24);
+            WindowManager.LayoutParams toggleParams = params(Gravity.TOP | Gravity.END);
+            toggleParams.x = dp(12);
+            toggleParams.y = dp(12);
             wm.addView(toggleView, toggleParams);
 
             try {
@@ -211,26 +213,40 @@ public class OverlayService extends Service {
         lp.setMargins(m, m, m, m);
         t.setLayoutParams(lp);
 
-        StateListDrawable bg = new StateListDrawable();
-        bg.addState(new int[]{android.R.attr.state_pressed}, shape(0xCC5B8DEF));
-        bg.addState(new int[]{}, shape(0x884A4A55));
-        t.setBackground(bg);
+        GradientDrawable background = shape(BUTTON_IDLE);
+        t.setBackground(background);
 
         t.setOnTouchListener((v, ev) -> {
             switch (ev.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     v.setPressed(true);
+                    animateButtonColor(t, background, BUTTON_PRESSED, 75);
                     send(code, KeyEvent.ACTION_DOWN);
                     return true;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
                     v.setPressed(false);
+                    animateButtonColor(t, background, BUTTON_IDLE, 145);
                     send(code, KeyEvent.ACTION_UP);
                     return true;
             }
             return true;
         });
         return t;
+    }
+
+    private void animateButtonColor(TextView view, GradientDrawable background, int target, long duration) {
+        Object previous = view.getTag();
+        if (previous instanceof ValueAnimator) {
+            ((ValueAnimator) previous).cancel();
+        }
+        int current = background.getColor() != null
+                ? background.getColor().getDefaultColor() : BUTTON_IDLE;
+        ValueAnimator animator = ValueAnimator.ofArgb(current, target);
+        animator.setDuration(duration);
+        animator.addUpdateListener(a -> background.setColor((Integer) a.getAnimatedValue()));
+        animator.start();
+        view.setTag(animator);
     }
 
     private GradientDrawable shape(int color) {
