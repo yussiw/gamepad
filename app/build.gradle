@@ -7,8 +7,8 @@ android {
         applicationId 'com.example.gamepadoverlay'
         minSdk 24
         targetSdk 34
-        versionCode 2
-        versionName '1.1'
+        versionCode Math.max(2, (System.getenv('GITHUB_RUN_NUMBER') ?: '2').toInteger())
+        versionName "1.${System.getenv('GITHUB_RUN_NUMBER') ?: '1'}"
     }
     signingConfigs {
         release {
