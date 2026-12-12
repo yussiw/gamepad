@@ -24,9 +24,6 @@ import android.view.WindowManager;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import org.json.JSONArray;
-import org.json.JSONObject;
-import java.util.ArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -39,7 +36,7 @@ public class OverlayService extends Service {
     private static final int BUTTON_PRESSED = 0xCC5B8DEF;
 
     private WindowManager wm;
-    private final ArrayList<View> controlViews = new ArrayList<>();
+    private View leftView, rightView;
     private TextView toggleView;
     private boolean controlsVisible = true;
     private IKeyService keys;
@@ -61,10 +58,14 @@ public class OverlayService extends Service {
             return START_NOT_STICKY;
         }
         startForegroundCompat();
-        if (toggleView == null) {
+        if (leftView == null) {
             wm = (WindowManager) getSystemService(WINDOW_SERVICE);
-            buildProfileControls();
+            leftView = buildDpad();
+            rightView = buildRight();
             toggleView = buildToggle();
+
+            wm.addView(leftView, params(Gravity.BOTTOM | Gravity.START));
+            wm.addView(rightView, params(Gravity.BOTTOM | Gravity.END));
 
             WindowManager.LayoutParams toggleParams = params(Gravity.TOP | Gravity.END);
             toggleParams.x = dp(12);
@@ -83,8 +84,8 @@ public class OverlayService extends Service {
 
     @Override
     public void onDestroy() {
-        for (View control : controlViews) { try { wm.removeView(control); } catch (Throwable ignored) {} }
-        controlViews.clear();
+        try { if (leftView != null) wm.removeView(leftView); } catch (Throwable ignored) {}
+        try { if (rightView != null) wm.removeView(rightView); } catch (Throwable ignored) {}
         try { if (toggleView != null) wm.removeView(toggleView); } catch (Throwable ignored) {}
         try { Shizuku.unbindUserService(
                 new Shizuku.UserServiceArgs(new ComponentName(getPackageName(), KeyService.class.getName()))
@@ -123,31 +124,6 @@ public class OverlayService extends Service {
         lp.x = dp(12);
         lp.y = dp(12);
         return lp;
-    }
-
-    private void buildProfileControls() {
-        JSONObject profile = ProfileStore.get(this, ProfileStore.active(this));
-        JSONArray buttons = profile != null ? profile.optJSONArray("buttons") : null;
-        if (buttons == null) return;
-        int screenW = getResources().getDisplayMetrics().widthPixels;
-        int screenH = getResources().getDisplayMetrics().heightPixels;
-        for (int i = 0; i < buttons.length(); i++) {
-            JSONObject item = buttons.optJSONObject(i);
-            if (item == null) continue;
-            String label = item.optString("label", "?");
-            int code = item.optInt("code", KeyEvent.KEYCODE_UNKNOWN);
-            int units = Math.max(1, Math.min(4, item.optInt("width", 1)));
-            TextView control = key(label, code, units);
-            WindowManager.LayoutParams lp = params(Gravity.TOP | Gravity.START);
-            int width = dp(BTN * units + (units - 1) * 8);
-            int height = dp(BTN + 8);
-            lp.width = width;
-            lp.height = height;
-            lp.x = Math.max(0, Math.min(screenW - width, (int)(item.optDouble("x", .1) * Math.max(1, screenW - width))));
-            lp.y = Math.max(0, Math.min(screenH - height, (int)(item.optDouble("y", .75) * Math.max(1, screenH - height))));
-            wm.addView(control, lp);
-            controlViews.add(control);
-        }
     }
 
     // ---------- Layout ----------
@@ -196,7 +172,8 @@ public class OverlayService extends Service {
         toggle.setOnClickListener(v -> {
             controlsVisible = !controlsVisible;
             int visibility = controlsVisible ? View.VISIBLE : View.GONE;
-            for (View control : controlViews) control.setVisibility(visibility);
+            leftView.setVisibility(visibility);
+            rightView.setVisibility(visibility);
             toggle.setText(controlsVisible ? "Hide" : "Show");
         });
         return toggle;
