@@ -61,7 +61,7 @@ public class OverlayService extends Service {
             return START_NOT_STICKY;
         }
         startForegroundCompat();
-        if (leftView == null) {
+        if (toggleView == null) {
             wm = (WindowManager) getSystemService(WINDOW_SERVICE);
             buildProfileControls();
             toggleView = buildToggle();
